@@ -1,0 +1,44 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: gruposercal-sql
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-CambiaEstaClaveFuerte2026!}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+
+  api:
+    build:
+      context: ./backend
+    container_name: gruposercal-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__GrupoSercalDB: "Server=sqlserver,1433;Database=GrupoSercalDB;User Id=sa;Password=${MSSQL_SA_PASSWORD:-CambiaEstaClaveFuerte2026!};TrustServerCertificate=True;"
+      Jwt__Key: "${JWT_KEY:-CAMBIA_ESTA_CLAVE_SECRETA_DE_MINIMO_32_CARACTERES_2026!}"
+      Chatbot__Provider: "${CHATBOT_PROVIDER:-Local}"
+      Chatbot__ApiKey: "${CHATBOT_API_KEY:-}"
+    ports:
+      - "5000:8080"
+    depends_on:
+      - sqlserver
+
+  web:
+    build:
+      context: ./frontend
+    container_name: gruposercal-web
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-http://localhost:5000}"
+      NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:-https://gruposercal.edu.pe}"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  sqlserver_data:
